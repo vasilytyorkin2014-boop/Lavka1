@@ -1,0 +1,1071 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Касса "Лавки лекарственных чаев и сборов"</title>
+
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+    <!-- Libraries -->
+    <!-- SheetJS for Excel support -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.0/package/dist/xlsx.full.min.js"></script>
+    <!-- Html5-QRCode for better cross-platform scanning -->
+    <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+
+    <style>
+        :root {
+            --transition-speed: 0.3s;
+            --border-radius: 12px;
+            --shadow-soft: 0 4px 8px rgba(0, 0, 0, 0.1);
+            --shadow-medium: 0 6px 20px rgba(0, 0, 0, 0.15);
+            --shadow-strong: 0 8px 16px rgba(0, 0, 0, 0.2), 0 12px 40px rgba(0, 0, 0, 0.25);
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        /* Scrollbars */
+        ::-webkit-scrollbar { width: 10px; height: 10px; }
+        ::-webkit-scrollbar-track { background: var(--input-background-color); border-radius: 5px; }
+        ::-webkit-scrollbar-thumb { background: var(--menu-button-background); border-radius: 5px; transition: background var(--transition-speed); }
+        ::-webkit-scrollbar-thumb:hover { background: var(--menu-button-hover-background); }
+
+        /* Animations */
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0);} }
+        @keyframes pulse { 0% { transform: scale(1);} 50% { transform: scale(1.05);} 100% { transform: scale(1);} }
+
+        body {
+            font-family: 'Roboto', sans-serif;
+            background-color: var(--background-color);
+            color: var(--text-color);
+            transition: background-color var(--transition-speed), color var(--transition-speed);
+            overflow-x: hidden;
+        }
+        .container { max-width: 1200px; margin: auto; padding: 20px; animation: fadeIn 0.5s ease-out; }
+
+        .header {
+            display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap;
+            position: relative; padding: 15px; border-radius: var(--border-radius);
+            background: linear-gradient(135deg, var(--header-background), var(--header-background-end)); box-shadow: var(--shadow-soft);
+        }
+        .header h1 {
+            margin: 0; font-size: 48px; font-weight: 700; font-family: 'Caveat', cursive;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+            background: linear-gradient(45deg, var(--accent-color-1), var(--accent-color-2));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+        .menu { display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap; justify-content: center; }
+        .menu button, .tabs button, .action-button {
+            padding: 12px 24px; border: none; background: var(--menu-button-background); color: white; cursor: pointer;
+            border-radius: var(--border-radius); box-shadow: var(--shadow-soft); transition: all var(--transition-speed) ease;
+            font-size: 16px; border: 2px solid rgba(255, 255, 255, 0.1);
+        }
+        .action-button { background: var(--action-button-background); border: 2px solid rgba(0, 0, 0, 0.1); margin: 5px; }
+        .menu button:hover, .tabs button:hover, .action-button:hover {
+            background: var(--menu-button-hover-background); box-shadow: var(--shadow-strong);
+            transform: translateY(-2px);
+        }
+        .menu button.active-tab { background: var(--menu-button-hover-background); box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.2); animation: pulse 2s infinite; }
+
+        .tabs { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+        .content { display: none; opacity: 0; transition: opacity var(--transition-speed) ease-in-out; animation: fadeIn 0.5s ease-out; }
+        .content.active { display: block; opacity: 1; }
+
+        table {
+            width: 100%; border-collapse: collapse; margin-bottom: 20px; box-shadow: var(--shadow-soft);
+            border-radius: var(--border-radius); overflow: hidden;
+            background: linear-gradient(135deg, var(--table-background-color), var(--table-background-color-end));
+        }
+        table, th, td { border: 1px solid var(--border-color); }
+        th, td { padding: 12px; text-align: left; }
+        th {
+            background: linear-gradient(135deg, var(--table-header-background-color), var(--table-header-background-color-end));
+            color: var(--table-header-text-color); font-size: 18px;
+        }
+        tr:nth-child(even) { background-color: var(--table-row-even-background-color); }
+        tr:hover { background-color: var(--table-row-hover-background-color); }
+
+        .dark-theme {
+            --background-color: #1e1e1e; --header-background: #2a2a2a; --header-background-end: #3a3a3a; --text-color: #ffffff;
+            --accent-color-1: #ff7e5f; --accent-color-2: #feb47b;
+            --menu-button-background: linear-gradient(135deg, #800080, #4B0082);
+            --menu-button-hover-background: linear-gradient(135deg, #4B0082, #800080);
+            --action-button-background: linear-gradient(135deg, #ff1493, #ff69b4);
+            --action-button-hover-background: linear-gradient(135deg, #ff69b4, #ff1493);
+            --border-color: #555555; --table-background-color: #2e2e2e; --table-background-color-end: #3e3e3e;
+            --table-header-background-color: #1e1e1e; --table-header-background-color-end: #2e2e2e; --table-header-text-color: #ffffff;
+            --table-row-even-background-color: #3e3e3e; --table-row-hover-background-color: #4e4e4e;
+            --input-background-color: #333333; --input-text-color: #ffffff;
+        }
+        .light-theme {
+            --background-color: #ffe6f2; --header-background: #f8d7e8; --header-background-end: #fae6f2; --text-color: #000000;
+            --accent-color-1: #1e90ff; --accent-color-2: #00bfff;
+            --menu-button-background: linear-gradient(135deg, #1e90ff, #00bfff);
+            --menu-button-hover-background: linear-gradient(135deg, #00bfff, #1e90ff);
+            --action-button-background: linear-gradient(135deg, #ff7f50, #ff4500);
+            --action-button-hover-background: linear-gradient(135deg, #ff4500, #ff7f50);
+            --border-color: #aaaaaa; --table-background-color: #e0e0e0; --table-background-color-end: #f0f0f0;
+            --table-header-background-color: #d0d0d0; --table-header-background-color-end: #e0e0e0; --table-header-text-color: #000000;
+            --table-row-even-background-color: #f0f0f0; --table-row-hover-background-color: #e0e0e0;
+            --input-background-color: #ffffff; --input-text-color: #000000;
+        }
+
+        .modal {
+            display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; overflow: auto;
+            background-color: rgba(0,0,0,0.6);
+        }
+        .modal-content {
+            background-color: var(--background-color); margin: 5% auto; padding: 25px; border: 1px solid #888; width: 90%; max-width: 600px;
+            border-radius: var(--border-radius); box-shadow: var(--shadow-strong); position: relative;
+        }
+        .close { color: #aaa; position: absolute; right: 20px; top: 10px; font-size: 28px; font-weight: bold; cursor: pointer; }
+        .close:hover { color: var(--accent-color-1); }
+
+        #qr-scanner-modal .modal-content { text-align: center; padding: 10px; }
+        #qr-reader { width: 100%; }
+
+        .notification {
+            position: fixed; bottom: 20px; right: 20px; padding: 15px 25px; background-color: #4CAF50; color: white;
+            border-radius: var(--border-radius); box-shadow: var(--shadow-strong); display: none; z-index: 2000;
+        }
+        .notification.error { background-color: #f44336; }
+
+        .input-group { display: flex; flex-direction: column; margin-bottom: 15px; }
+        .input-group label { margin-bottom: 5px; font-weight: 500; }
+        .input-group input, .input-group select {
+            padding: 12px; border: 1px solid var(--border-color); border-radius: var(--border-radius); background-color: var(--input-background-color); color: var(--input-text-color);
+        }
+
+        .table-container { max-height: 500px; overflow-y: auto; }
+
+        .header-controls { display: flex; align-items: center; gap: 15px; }
+        .clock { font-size: 24px; font-weight: bold; }
+        .theme-toggle, .settings-icon { font-size: 24px; cursor: pointer; }
+
+        /* Cashier / Sale specific styles */
+        .sale-section { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .product-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; max-height: 400px; overflow-y: auto; padding: 10px; border: 1px solid var(--border-color); border-radius: var(--border-radius); }
+        .product-card {
+            padding: 15px; border-radius: var(--border-radius); background: var(--table-row-even-background-color);
+            text-align: center; cursor: pointer; transition: transform 0.2s, box-shadow 0.2s;
+            display: flex; flex-direction: column; justify-content: center; min-height: 80px;
+        }
+        .product-card:hover { transform: translateY(-5px); box-shadow: var(--shadow-medium); }
+        .cart-section h3 { margin-bottom: 10px; }
+        #cart-items { list-style: none; padding: 0; }
+        #cart-items li { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border-color); }
+        .total-section { margin-top: 20px; font-size: 20px; font-weight: bold; }
+        .payment-section { margin-top: 20px; }
+
+        /* Stock Controls */
+        .stock-controls { margin-top: 15px; display: flex; flex-wrap: wrap; gap: 10px; padding: 10px; border-top: 1px solid var(--border-color); }
+        .stock-controls h3 { width: 100%; margin-bottom: 5px; }
+
+        /* Change Calculator */
+        .change-calculator {
+            padding: 20px; margin-top: 20px; border-radius: var(--border-radius);
+            background: var(--header-background); box-shadow: var(--shadow-soft);
+        }
+        .change-result { margin-top: 15px; font-size: 18px; font-weight: 500; }
+
+        @media (max-width: 768px) {
+            .header { flex-direction: column; text-align: center; }
+            .sale-section { grid-template-columns: 1fr; }
+            .menu { flex-direction: row; }
+            .action-button { width: 100%; margin: 5px 0; }
+        }
+    </style>
+</head>
+<body class="light-theme">
+
+<div class="container">
+    <div class="header">
+        <h1 id="shop-name">Касса "Лавки"</h1>
+        <div class="header-controls">
+            <div class="clock" id="clock">00:00:00</div>
+            <div class="theme-toggle" onclick="toggleTheme()">🌓</div>
+            <div class="settings-icon" onclick="openSettings()">⚙️</div>
+        </div>
+    </div>
+
+    <div class="menu">
+        <button onclick="openTab('cashier')" id="tab-cashier">Касса</button>
+        <button onclick="openTab('stock')" id="tab-stock">Склад</button>
+        <button onclick="openTab('history')" id="tab-history">История</button>
+    </div>
+
+    <!-- Cashier Tab -->
+    <div id="cashier" class="content">
+        <h2>Оформление продажи</h2>
+        <div class="sale-section">
+            <div class="product-selection">
+                <h3>Выберите товар</h3>
+                <input type="text" id="product-search" onkeyup="renderProductGrid()" placeholder="Поиск товара..." style="width: 100%; padding: 10px; margin-bottom: 10px; border-radius: var(--border-radius); border: 1px solid var(--border-color);">
+                <button class="action-button" onclick="openQRScanner()" style="width: 100%; margin-bottom: 10px;">📷 Сканировать QR-код</button>
+                <div class="product-grid" id="product-grid"></div>
+            </div>
+            <div class="cart-section">
+                <h3>Корзина</h3>
+                <ul id="cart-items"></ul>
+                <div class="total-section">
+                    Итого к оплате: <span id="cart-total">0.00</span>
+                </div>
+                <div class="payment-section">
+                    <select id="payment-method" class="input-group" onchange="toggleChangeCalculator()">
+                        <option value="наличные">Наличные</option>
+                        <option value="онлайн">Онлайн</option>
+                    </select>
+                    <select id="seller-select" class="input-group"></select>
+                    <button class="action-button" onclick="finalizeSale()">✅ Оформить продажу</button>
+                    <button class="action-button" onclick="clearCart()" style="background: #f44336;">🗑 Очистить корзину</button>
+                </div>
+                <div class="change-calculator" id="change-calculator-section">
+                    <h3>Калькулятор сдачи</h3>
+                    <div class="input-group">
+                        <label for="amount-tendered">Получено от покупателя:</label>
+                        <input type="number" id="amount-tendered" placeholder="Сумма" oninput="calculateChange()">
+                    </div>
+                    <div class="change-result">
+                        Сдача: <span id="change-due">0.00</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stock Tab -->
+    <div id="stock" class="content">
+        <h2>Управление складом</h2>
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Название товара</th>
+                        <th>Цена</th>
+                        <th>Количество</th>
+                    </tr>
+                </thead>
+                <tbody id="stock-table"></tbody>
+            </table>
+        </div>
+        
+        <div class="stock-controls">
+            <h3>Операции с товаром</h3>
+            <button class="action-button" onclick="openCreateProductModal()" style="background: linear-gradient(135deg, #28a745, #20c997);">+ Новый товар</button>
+            <button class="action-button" onclick="openIncomeModal()">⬇ Приход</button>
+            <button class="action-button" onclick="openOutcomeModal()">⬆ Расход / Списание</button>
+        </div>
+
+        <div class="stock-controls">
+            <h3>Импорт / Экспорт товаров</h3>
+            <input type="file" id="excel-import-input" accept=".xlsx, .xls" style="display: none;" onchange="importExcelStock()">
+            <button class="action-button" onclick="document.getElementById('excel-import-input').click()">📄 Импорт Excel</button>
+            <button class="action-button" onclick="exportExcelStock()">📊 Экспорт Excel</button>
+            
+            <input type="file" id="json-stock-import" accept=".json" style="display: none;" onchange="importStockJSON()">
+            <button class="action-button" onclick="document.getElementById('json-stock-import').click()">📥 Импорт JSON (Товары)</button>
+            <button class="action-button" onclick="exportStockJSON()">📤 Экспорт JSON (Товары)</button>
+        </div>
+    </div>
+
+    <!-- History Tab -->
+    <div id="history" class="content">
+        <h2>История операций</h2>
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Дата</th>
+                        <th>Тип операции</th>
+                        <th>Описание</th>
+                    </tr>
+                </thead>
+                <tbody id="history-table"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settings" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeSettings()">&times;</span>
+            <h2>Настройки</h2>
+            <div class="input-group">
+                <label for="shop-name-input">Название кассы:</label>
+                <input type="text" id="shop-name-input" placeholder="Название кассы" />
+            </div>
+            <button class="action-button" onclick="changeShopName()">Изменить название</button>
+            
+            <hr style="margin: 20px 0; border: 0; border-top: 1px solid var(--border-color);">
+            
+            <h3>Полная резервная копия (Все данные)</h3>
+            <p style="font-size: 0.9em; color: #666; margin-bottom: 10px;">Сохраняет историю, продажи, склад и настройки.</p>
+            <input type="file" id="json-full-import-input" accept=".json" style="display: none;" onchange="importFullData()">
+            <button class="action-button" onclick="document.getElementById('json-full-import-input').click()">📥 Восстановить из копии</button>
+            <button class="action-button" onclick="exportFullData()">📤 Создать копию (.json)</button>
+            
+            <div style="margin-top: 20px;">
+                <button class="action-button" onclick="clearAllData()" style="background: #f44336;">☠ Стереть ВСЕ данные</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- QR Scanner Modal (Updated) -->
+    <div id="qr-scanner-modal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeQRScanner()">&times;</span>
+            <h2>Сканирование QR-кода</h2>
+            <div id="qr-reader"></div>
+            <p id="qr-result" style="margin-top: 10px; font-weight: bold;">Наведите камеру на код</p>
+        </div>
+    </div>
+
+    <!-- Create Product Modal -->
+    <div id="createProductModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeCreateProductModal()">&times;</span>
+            <h2>Создание нового товара</h2>
+            <div class="input-group">
+                <label for="new-product-name">Название товара:</label>
+                <input type="text" id="new-product-name" placeholder="Например: Чай Ромашка">
+            </div>
+            <div class="input-group">
+                <label for="new-product-price">Цена:</label>
+                <input type="number" id="new-product-price" placeholder="0.00" step="0.01">
+            </div>
+            <div class="input-group">
+                <label for="new-product-quantity">Начальное количество:</label>
+                <input type="number" id="new-product-quantity" placeholder="0" value="0">
+            </div>
+            <button class="action-button" onclick="createNewProduct()">Создать</button>
+        </div>
+    </div>
+
+    <!-- Income/Outcome Modals -->
+    <div id="incomeModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeIncomeModal()">&times;</span>
+            <h2>Приход товара на склад</h2>
+            <div class="input-group">
+                <label for="income-product-name">Товар:</label>
+                <select id="income-product-name"></select>
+            </div>
+            <div class="input-group">
+                <label for="income-quantity">Количество:</label>
+                <input type="number" id="income-quantity" placeholder="Количество" min="1" />
+            </div>
+            <button class="action-button" onclick="addIncome()">Добавить</button>
+        </div>
+    </div>
+
+    <div id="outcomeModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeOutcomeModal()">&times;</span>
+            <h2>Расход товара со склада</h2>
+            <div class="input-group">
+                <label for="outcome-product-name">Товар:</label>
+                <select id="outcome-product-name"></select>
+            </div>
+            <div class="input-group">
+                <label for="outcome-quantity">Количество:</label>
+                <input type="number" id="outcome-quantity" placeholder="Количество" min="1" />
+            </div>
+            <button class="action-button" onclick="addOutcome()">Списать</button>
+        </div>
+    </div>
+
+    <!-- Notification -->
+    <div class="notification" id="notification"></div>
+
+<script>
+// --- STATE MANAGEMENT ---
+let stock = [];
+let employees = [
+    { name: "Продавец 1" },
+    { name: "Владелец" }
+];
+let sales = [];
+let historyLog = [];
+let cart = [];
+let html5QrcodeScanner = null;
+let saleCounter = 0;
+
+// --- INITIALIZATION ---
+window.onload = () => {
+    loadTheme();
+    loadShopName();
+    loadData();
+    updateClock();
+    setInterval(updateClock, 1000);
+    openTab('cashier'); // Default tab
+    toggleChangeCalculator(); // Initial toggle
+};
+
+// --- UI & THEME ---
+function openTab(tabName) {
+    document.querySelectorAll('.content').forEach(c => c.classList.remove('active'));
+    document.querySelectorAll('.menu button').forEach(b => b.classList.remove('active-tab'));
+    document.getElementById(tabName).classList.add('active');
+    document.getElementById(`tab-${tabName}`).classList.add('active-tab');
+
+    switch(tabName) {
+        case 'history': renderHistoryTable(); break;
+        case 'cashier': renderProductGrid(); renderCart(); break;
+        case 'stock': renderStockTable(); updateProductSelectsForIncomeOutcome(); break;
+    }
+}
+
+function toggleTheme() {
+    document.body.classList.toggle('dark-theme');
+    document.body.classList.toggle('light-theme');
+    const theme = document.body.classList.contains('dark-theme') ? 'dark-theme' : 'light-theme';
+    localStorage.setItem('seller_theme', theme);
+    showNotification('Тема изменена.');
+}
+
+function loadTheme() {
+    const savedTheme = localStorage.getItem('seller_theme') || 'light-theme';
+    document.body.className = savedTheme;
+}
+
+function updateClock() {
+    const now = new Date();
+    document.getElementById('clock').textContent = now.toLocaleTimeString();
+}
+
+function showNotification(message, type = 'success') {
+    const n = document.getElementById('notification');
+    n.textContent = message;
+    n.className = 'notification'; // Reset classes
+    if (type === 'error') n.classList.add('error');
+    n.style.display = 'block';
+    setTimeout(() => { n.style.display = 'none'; }, 3000);
+}
+
+// --- SETTINGS ---
+function openSettings() { document.getElementById('settings').style.display = 'block'; }
+function closeSettings() { document.getElementById('settings').style.display = 'none'; }
+
+function changeShopName() {
+    const newName = document.getElementById('shop-name-input').value.trim();
+    if (newName) {
+        document.getElementById('shop-name').textContent = newName;
+        localStorage.setItem('seller_shopName', newName);
+        showNotification('Название кассы изменено.');
+    } else {
+        showNotification('Введите название.', 'error');
+    }
+}
+
+function loadShopName() {
+    const savedName = localStorage.getItem('seller_shopName');
+    if (savedName) document.getElementById('shop-name').textContent = savedName;
+}
+
+function clearAllData() {
+    if (confirm('ВНИМАНИЕ! Вы уверены, что хотите удалить ВСЕ данные? Это действие необратимо.')) {
+        localStorage.clear();
+        stock = [];
+        sales = [];
+        historyLog = [];
+        cart = [];
+        saleCounter = 0;
+        // Keep employees default
+        employees = [{ name: "Продавец 1" }, { name: "Владелец" }];
+        
+        updateAllViews();
+        showNotification('Система полностью очищена.');
+        closeSettings();
+    }
+}
+
+// --- DATA HANDLING (GLOBAL) ---
+function importFullData() {
+    const fileInput = document.getElementById('json-full-import-input');
+    const file = fileInput.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+        try {
+            const data = JSON.parse(event.target.result);
+            stock = data.stock || [];
+            employees = data.employees || employees;
+            sales = data.sales || [];
+            historyLog = data.historyLog || [];
+            saleCounter = data.saleCounter || 0;
+            
+            saveData();
+            showNotification('Система восстановлена из копии.');
+            updateAllViews();
+            fileInput.value = ''; // Reset input
+            closeSettings();
+        } catch (e) {
+            showNotification('Ошибка файла резервной копии.', 'error');
+        }
+    };
+    reader.readAsText(file);
+}
+
+function exportFullData() {
+    const data = { stock, employees, sales, historyLog, saleCounter };
+    const dataStr = JSON.stringify(data, null, 2);
+    downloadFile(dataStr, `full_backup_${new Date().toISOString().slice(0, 10)}.json`, 'application/json');
+}
+
+function saveData() {
+    const data = { stock, employees, sales, historyLog, saleCounter };
+    localStorage.setItem('seller_data', JSON.stringify(data));
+}
+
+function loadData() {
+    const savedData = localStorage.getItem('seller_data');
+    if (savedData) {
+        const data = JSON.parse(savedData);
+        stock = data.stock || [];
+        employees = data.employees || employees;
+        sales = data.sales || [];
+        historyLog = data.historyLog || [];
+        saleCounter = data.saleCounter || 0;
+    }
+    updateAllViews();
+}
+
+function updateAllViews() {
+    renderProductGrid();
+    renderStockTable();
+    renderHistoryTable();
+    populateSellerSelect();
+    updateProductSelectsForIncomeOutcome();
+    renderCart();
+}
+
+// --- STOCK MANAGEMENT (CREATE / IMPORT / EXPORT) ---
+
+// 1. Create New Product
+function openCreateProductModal() {
+    document.getElementById('new-product-name').value = '';
+    document.getElementById('new-product-price').value = '';
+    document.getElementById('new-product-quantity').value = '0';
+    document.getElementById('createProductModal').style.display = 'block';
+}
+function closeCreateProductModal() { document.getElementById('createProductModal').style.display = 'none'; }
+
+function createNewProduct() {
+    const name = document.getElementById('new-product-name').value.trim();
+    const price = parseFloat(document.getElementById('new-product-price').value);
+    const qty = parseInt(document.getElementById('new-product-quantity').value) || 0;
+
+    if (!name || isNaN(price) || price < 0) {
+        showNotification('Введите корректное название и цену.', 'error');
+        return;
+    }
+
+    if (stock.find(p => p.name.toLowerCase() === name.toLowerCase())) {
+        showNotification('Товар с таким названием уже существует!', 'error');
+        return;
+    }
+
+    stock.push({ name, price, quantity: qty });
+    if (qty > 0) addHistory('Создание', `Создан товар: ${name}, нач. остаток: ${qty}`);
+    else addHistory('Создание', `Создан товар: ${name}`);
+
+    saveData();
+    renderStockTable();
+    updateProductSelectsForIncomeOutcome();
+    closeCreateProductModal();
+    showNotification(`Товар "${name}" создан.`);
+}
+
+// 2. Excel Import/Export
+function importExcelStock() {
+    const fileInput = document.getElementById('excel-import-input');
+    const file = fileInput.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+        const data = new Uint8Array(e.target.result);
+        const workbook = XLSX.read(data, {type: 'array'});
+        const firstSheetName = workbook.SheetNames[0];
+        const worksheet = workbook.Sheets[firstSheetName];
+        
+        // Convert to JSON, treating first row as header if possible, else array of arrays
+        const jsonData = XLSX.utils.sheet_to_json(worksheet, {header: 1}); // Array of arrays
+
+        if (jsonData.length === 0) {
+            showNotification('Файл пуст.', 'error');
+            return;
+        }
+
+        // Simple Heuristic: Look for columns "name", "price", "quantity" (case insensitive)
+        let header = jsonData[0].map(h => String(h).toLowerCase());
+        let nameIdx = header.findIndex(h => h.includes('name') || h.includes('название') || h.includes('товар'));
+        let priceIdx = header.findIndex(h => h.includes('price') || h.includes('цена'));
+        let qtyIdx = header.findIndex(h => h.includes('quantity') || h.includes('кол') || h.includes('остаток'));
+
+        // If headers not found, assume: Col 0 = Name, Col 1 = Price, Col 2 = Qty
+        let startRow = 1;
+        if (nameIdx === -1) { nameIdx = 0; priceIdx = 1; qtyIdx = 2; startRow = 0; }
+
+        let addedCount = 0;
+        let updatedCount = 0;
+
+        for (let i = startRow; i < jsonData.length; i++) {
+            const row = jsonData[i];
+            if (!row[nameIdx]) continue;
+
+            const name = String(row[nameIdx]).trim();
+            const price = parseFloat(row[priceIdx]) || 0;
+            const qty = parseInt(row[qtyIdx]) || 0;
+
+            const existing = stock.find(p => p.name === name);
+            if (existing) {
+                existing.price = price > 0 ? price : existing.price;
+                existing.quantity += qty;
+                updatedCount++;
+            } else {
+                stock.push({ name, price, quantity: qty });
+                addedCount++;
+            }
+        }
+
+        saveData();
+        updateAllViews();
+        addHistory('Импорт Excel', `Добавлено: ${addedCount}, Обновлено: ${updatedCount}`);
+        showNotification(`Импорт завершен. Новых: ${addedCount}, Обновлено: ${updatedCount}`);
+        fileInput.value = '';
+    };
+    reader.readAsArrayBuffer(file);
+}
+
+function exportExcelStock() {
+    // Prepare data: Header + Rows
+    const ws_data = [["Название", "Цена", "Количество"]];
+    stock.forEach(p => {
+        ws_data.push([p.name, p.price, p.quantity]);
+    });
+
+    const wb = XLSX.utils.book_new();
+    const ws = XLSX.utils.aoa_to_sheet(ws_data);
+    XLSX.utils.book_append_sheet(wb, ws, "Склад");
+    
+    const date = new Date().toISOString().slice(0, 10);
+    XLSX.writeFile(wb, `Stock_Export_${date}.xlsx`);
+}
+
+// 3. JSON Stock Only Import/Export
+function importStockJSON() {
+    const fileInput = document.getElementById('json-stock-import');
+    const file = fileInput.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+        try {
+            const importedStock = JSON.parse(event.target.result);
+            if (Array.isArray(importedStock)) {
+                // Merge logic
+                let count = 0;
+                importedStock.forEach(newItem => {
+                    const existing = stock.find(p => p.name === newItem.name);
+                    if (existing) {
+                        existing.price = newItem.price;
+                        // existing.quantity = newItem.quantity; // Optional: overwrite quantity
+                    } else {
+                        stock.push(newItem);
+                    }
+                    count++;
+                });
+                saveData();
+                updateAllViews();
+                showNotification(`Загружено ${count} товаров.`);
+            } else {
+                showNotification('Неверный формат JSON (ожидается массив товаров).', 'error');
+            }
+            fileInput.value = '';
+        } catch (e) {
+            showNotification('Ошибка чтения JSON.', 'error');
+        }
+    };
+    reader.readAsText(file);
+}
+
+function exportStockJSON() {
+    const dataStr = JSON.stringify(stock, null, 2);
+    downloadFile(dataStr, `stock_only_${new Date().toISOString().slice(0, 10)}.json`, 'application/json');
+}
+
+function downloadFile(content, fileName, contentType) {
+    const a = document.createElement("a");
+    const file = new Blob([content], {type: contentType});
+    a.href = URL.createObjectURL(file);
+    a.download = fileName;
+    a.click();
+}
+
+
+// --- QR CODE SCANNER (Improved for Android/HTTPS Errors) ---
+function openQRScanner() {
+    const modal = document.getElementById('qr-scanner-modal');
+    modal.style.display = 'block';
+    const resultElement = document.getElementById('qr-result');
+
+    // 1. CRITICAL CHECK: HTTPS
+    // Android browsers BLOCK camera access on http:// sites (unless it's localhost)
+    if (location.protocol !== 'https:' && location.hostname !== 'localhost') {
+        resultElement.innerHTML = `
+            <div style="color: #721c24; background-color: #f8d7da; padding: 15px; border-radius: 8px; border: 1px solid #f5c6cb;">
+                <b>⛔ Ошибка безопасности Android/iOS</b><br><br>
+                Доступ к камере заблокирован браузером, так как сайт открыт не по безопасному протоколу (HTTPS).<br><br>
+                <b>Как исправить:</b><br>
+                1. Загрузите этот файл на хостинг (GitHub Pages, Netlify).<br>
+                2. Откройте ссылку, которая начинается с <b>https://</b>.
+            </div>
+        `;
+        return;
+    }
+
+    resultElement.textContent = "Запуск камеры... Разрешите доступ.";
+
+    // Use the Html5Qrcode library
+    const onScanSuccess = (decodedText, decodedResult) => {
+        let qrData;
+        try {
+            qrData = JSON.parse(decodedText);
+        } catch (e) {
+            qrData = { name: decodedText };
+        }
+        
+        const added = addToCartFromQR(qrData);
+        if (added) {
+            closeQRScanner();
+            showNotification('Товар найден!');
+        }
+    };
+
+    if (!html5QrcodeScanner) {
+         html5QrcodeScanner = new Html5Qrcode("qr-reader");
+    }
+    
+    const config = { fps: 10, qrbox: { width: 250, height: 250 } };
+    
+    // Prefer back camera (environment)
+    html5QrcodeScanner.start({ facingMode: "environment" }, config, onScanSuccess)
+    .catch(err => {
+        console.error("Error starting scanner", err);
+        let errorMsg = "Ошибка запуска камеры.";
+        
+        // Translate common errors to Russian
+        if (err.name === "NotAllowedError" || err.name === "PermissionDeniedError") {
+            errorMsg = "⛔ Вы запретили доступ к камере. Нажмите на значок замка в адресной строке и разрешите доступ.";
+        } else if (err.name === "NotFoundError") {
+            errorMsg = "⛔ Камера не найдена на этом устройстве.";
+        } else if (err.name === "NotReadableError") {
+            errorMsg = "⛔ Камера занята другим приложением или недоступна.";
+        }
+        
+        resultElement.innerHTML = `<div style="color: red; padding: 10px;">${errorMsg}</div>`;
+    });
+}
+
+function closeQRScanner() {
+    const modal = document.getElementById('qr-scanner-modal');
+    modal.style.display = 'none';
+    if (html5QrcodeScanner) {
+        html5QrcodeScanner.stop().then((ignore) => {
+            // Stopped
+        }).catch((err) => {
+            // Stop failed
+        });
+    }
+}
+
+function addToCartFromQR(qrData) {
+    const productName = qrData.name;
+    const quantityToAdd = qrData.quantity || 1;
+
+    const product = stock.find(p => p.name.toLowerCase() === productName.toLowerCase());
+    if (!product) {
+        showNotification(`Товар "${productName}" не найден на складе.`, 'error');
+        return false;
+    }
+    
+    return addToCart(product.name, quantityToAdd);
+}
+
+// --- CASHIER & CART LOGIC ---
+function renderProductGrid() {
+    const grid = document.getElementById('product-grid');
+    const searchTerm = document.getElementById('product-search').value.toLowerCase();
+    grid.innerHTML = '';
+    stock
+        .filter(p => p.name.toLowerCase().includes(searchTerm))
+        .forEach(product => {
+            if (product.quantity > 0) {
+                const card = document.createElement('div');
+                card.className = 'product-card';
+                card.innerHTML = `<b>${product.name}</b><span>${product.price.toFixed(2)} ₽</span>`;
+                card.onclick = () => addToCart(product.name);
+                grid.appendChild(card);
+            }
+        });
+}
+
+function addToCart(productName, qty = 1) {
+    const product = stock.find(p => p.name === productName);
+    if (!product) return false;
+    
+    const cartItem = cart.find(item => item.name === productName);
+    const currentQuantityInCart = cartItem ? cartItem.quantity : 0;
+    
+    if (product.quantity < currentQuantityInCart + qty) {
+        showNotification(`На складе всего ${product.quantity} шт.`, 'error');
+        return false;
+    }
+
+    if (cartItem) {
+        cartItem.quantity += qty;
+    } else {
+        cart.push({ name: productName, price: product.price, quantity: qty });
+    }
+    renderCart();
+    return true;
+}
+
+function decreaseQuantity(productName) {
+    const cartItemIndex = cart.findIndex(item => item.name === productName);
+
+    if (cartItemIndex > -1) {
+        const item = cart[cartItemIndex];
+        item.quantity--; 
+
+        if (item.quantity <= 0) {
+            cart.splice(cartItemIndex, 1);
+        }
+        renderCart();
+    }
+}
+
+function renderCart() {
+    const cartItems = document.getElementById('cart-items');
+    cartItems.innerHTML = '';
+    let total = 0;
+
+    cart.forEach(item => {
+        const li = document.createElement('li');
+        
+        const buttonStyle = 'style="cursor: pointer; font-weight: bold; padding: 5px 10px; border: 1px solid var(--border-color); background: var(--menu-button-background); color: white; border-radius: 4px; line-height: 1;"';
+
+        li.innerHTML = `
+            <span style="flex: 1;">${item.name}</span>
+            <span style="display: flex; align-items: center; gap: 8px;">
+                <button ${buttonStyle} onclick="decreaseQuantity('${item.name}')">-</button>
+                <b>${item.quantity}</b>
+                <button ${buttonStyle} onclick="addToCart('${item.name}')">+</button>
+                <span style="min-width: 70px; text-align: right;">${(item.price * item.quantity).toFixed(2)}</span>
+            </span>
+        `;
+        cartItems.appendChild(li);
+        total += item.price * item.quantity;
+    });
+
+    document.getElementById('cart-total').textContent = total.toFixed(2);
+    calculateChange();
+}
+
+function clearCart() {
+    cart = [];
+    renderCart();
+    document.getElementById('amount-tendered').value = '';
+    calculateChange();
+}
+
+function toggleChangeCalculator() {
+    const paymentMethod = document.getElementById('payment-method').value;
+    const changeSection = document.getElementById('change-calculator-section');
+    if (paymentMethod === 'наличные') {
+        changeSection.style.display = 'block';
+    } else {
+        changeSection.style.display = 'none';
+        document.getElementById('amount-tendered').value = '';
+        calculateChange();
+    }
+}
+
+function finalizeSale() {
+    if (cart.length === 0) {
+        showNotification('Корзина пуста.', 'error');
+        return;
+    }
+    const seller = document.getElementById('seller-select').value;
+    const paymentMethod = document.getElementById('payment-method').value;
+    if (!seller) {
+        showNotification('Выберите продавца.', 'error');
+        return;
+    }
+
+    const totalSum = parseFloat(document.getElementById('cart-total').textContent);
+    let amountTendered = 0;
+    let changeDue = 0;
+    let paymentDetails = '';
+
+    if (paymentMethod === 'наличные') {
+        amountTendered = parseFloat(document.getElementById('amount-tendered').value) || 0;
+        changeDue = amountTendered - totalSum;
+        if (amountTendered < totalSum) {
+            showNotification('Недостаточно средств (внесено меньше суммы).', 'error');
+            return;
+        }
+        paymentDetails = `, Внесено: ${amountTendered.toFixed(2)}, Сдача: ${changeDue.toFixed(2)}`;
+    }
+
+    const totalQuantity = cart.reduce((sum, item) => sum + item.quantity, 0);
+    const itemsDesc = cart.map(item => `${item.name} (${item.quantity} шт)`).join('; ');
+
+    saleCounter++;
+    const description = `Чек #${saleCounter}. ${seller}. ${itemsDesc}. Итого: ${totalSum.toFixed(2)} ${paymentDetails}`;
+
+    // Update Stock
+    cart.forEach(cartItem => {
+        const productInStock = stock.find(p => p.name === cartItem.name);
+        if (productInStock) {
+            productInStock.quantity -= cartItem.quantity;
+            if (productInStock.quantity < 0) productInStock.quantity = 0; // Safety check
+        }
+        
+        sales.push({
+            id: saleCounter,
+            product: cartItem.name,
+            quantity: cartItem.quantity,
+            total: cartItem.quantity * cartItem.price,
+            seller: seller,
+            paymentMethod: paymentMethod,
+            date: new Date().toISOString()
+        });
+    });
+
+    addHistory('Продажа', description);
+    showNotification('Продажа успешно оформлена!');
+    clearCart();
+    saveData();
+    updateAllViews();
+}
+
+// --- CHANGE CALCULATOR ---
+function calculateChange() {
+    const total = parseFloat(document.getElementById('cart-total').textContent) || 0;
+    const tendered = parseFloat(document.getElementById('amount-tendered').value) || 0;
+    const changeDue = tendered - total;
+    const el = document.getElementById('change-due');
+    el.textContent = changeDue > 0 ? changeDue.toFixed(2) : '0.00';
+    el.style.color = changeDue >= 0 ? 'inherit' : 'red';
+}
+
+// --- STOCK UI HELPERS ---
+function renderStockTable() {
+    const tableBody = document.getElementById('stock-table');
+    tableBody.innerHTML = '';
+    // Sort by name
+    stock.sort((a, b) => a.name.localeCompare(b.name)).forEach(product => {
+        const row = tableBody.insertRow();
+        const qtyStyle = product.quantity < 5 ? 'color: #f44336; font-weight: bold;' : '';
+        row.innerHTML = `<td>${product.name}</td><td>${product.price.toFixed(2)}</td><td style="${qtyStyle}">${product.quantity}</td>`;
+    });
+}
+
+function openIncomeModal() { document.getElementById('incomeModal').style.display = 'block'; }
+function closeIncomeModal() { document.getElementById('incomeModal').style.display = 'none'; }
+function openOutcomeModal() { document.getElementById('outcomeModal').style.display = 'block'; }
+function closeOutcomeModal() { document.getElementById('outcomeModal').style.display = 'none'; }
+
+function addIncome() {
+    const name = document.getElementById('income-product-name').value;
+    const quantity = parseInt(document.getElementById('income-quantity').value);
+    if (name && !isNaN(quantity) && quantity > 0) {
+        const p = stock.find(i => i.name === name);
+        if (p) {
+            p.quantity += quantity;
+            addHistory('Приход', `Товар: ${name}, +${quantity} шт.`);
+            closeIncomeModal();
+            saveData();
+            updateAllViews();
+            showNotification('Товар добавлен.');
+        }
+    } else {
+        showNotification('Ошибка ввода.', 'error');
+    }
+}
+
+function addOutcome() {
+    const name = document.getElementById('outcome-product-name').value;
+    const quantity = parseInt(document.getElementById('outcome-quantity').value);
+    if (name && !isNaN(quantity) && quantity > 0) {
+        const p = stock.find(i => i.name === name);
+        if (p && p.quantity >= quantity) {
+            p.quantity -= quantity;
+            addHistory('Списание', `Товар: ${name}, -${quantity} шт.`);
+            closeOutcomeModal();
+            saveData();
+            updateAllViews();
+            showNotification('Товар списан.');
+        } else {
+            showNotification('Недостаточно товара.', 'error');
+        }
+    } else {
+        showNotification('Ошибка ввода.', 'error');
+    }
+}
+
+function updateProductSelectsForIncomeOutcome() {
+    const incomeSelect = document.getElementById('income-product-name');
+    const outcomeSelect = document.getElementById('outcome-product-name');
+    incomeSelect.innerHTML = '';
+    outcomeSelect.innerHTML = '';
+    
+    stock.sort((a, b) => a.name.localeCompare(b.name)).forEach(item => {
+        incomeSelect.appendChild(new Option(item.name, item.name));
+        outcomeSelect.appendChild(new Option(item.name, item.name));
+    });
+}
+
+// --- OTHER VIEWS ---
+function populateSellerSelect() {
+    const select = document.getElementById('seller-select');
+    const currentVal = select.value;
+    select.innerHTML = '';
+    employees.forEach(emp => {
+        const option = document.createElement('option');
+        option.value = emp.name;
+        option.textContent = emp.name;
+        select.appendChild(option);
+    });
+    if (currentVal) select.value = currentVal;
+}
+
+// --- HISTORY ---
+function addHistory(type, description) {
+    historyLog.push({ date: new Date().toISOString(), type, description });
+    if(document.getElementById('history').classList.contains('active')) {
+      renderHistoryTable();
+    }
+}
+
+function renderHistoryTable() {
+    const tableBody = document.getElementById('history-table');
+    tableBody.innerHTML = '';
+    historyLog
+        .slice()
+        .sort((a,b) => new Date(b.date) - new Date(a.date)) // Newest first
+        .forEach(entry => {
+            const row = tableBody.insertRow();
+            const date = new Date(entry.date);
+            const dateStr = date.toLocaleDateString() + ' ' + date.toLocaleTimeString();
+            row.innerHTML = `<td>${dateStr}</td><td>${entry.type}</td><td>${entry.description}</td>`;
+        });
+}
+</script>
+
+</body>
+</html>
